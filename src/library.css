@@ -1,0 +1,871 @@
+/* Bank browser and question list */
+:root {
+  --well: #e8eaf0;
+  --accentSurface: #e7f0ff;
+  --positive: #007e5c;
+  --destructive: #ca2b35;
+}
+.dark {
+  --well: #25262e;
+  --accentSurface: #173557;
+  --positive: #7bdeb8;
+  --destructive: #ff959d;
+}
+:is(button, summary, a, .dropArea) {
+  -webkit-tap-highlight-color: transparent;
+}
+button.primary,
+.dark button.primary {
+  background: #086ae1;
+  color: white;
+  border-color: transparent;
+}
+button.primary:hover:not(:disabled) {
+  background: #075dc7;
+  border-color: transparent;
+}
+.scene b,
+.scene span:not(.course),
+.practiceBar b {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.scene b,
+.scene span:not(.course) {
+  max-width: 70%;
+}
+.practiceBar button {
+  flex-shrink: 0;
+}
+.dark .scene {
+  color: #fff;
+}
+.bankSearch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--well);
+  border-radius: 14px;
+  color: var(--sub);
+  padding: 0 13px;
+}
+.bankSearch:focus-within {
+  box-shadow: 0 0 0 2px var(--brand);
+}
+.bankSearch input[type='search'] {
+  padding: 7px 0;
+  border: 0;
+  min-height: 44px;
+  font-size: 16px;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+}
+.bankSearch svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.25;
+}
+.bankSearch input::placeholder {
+  color: var(--sub);
+}
+.libraryActions,
+.bankTools,
+.fieldPair,
+.buttonPair,
+.sourceToggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.libraryActions {
+  margin: 16px 0 24px;
+}
+.libraryActions .card {
+  min-height: 60px;
+  font-size: 16px;
+  color: var(--brand);
+  background: var(--paper);
+  border-radius: 17px;
+  gap: 10px;
+  padding: 8px 6px;
+}
+.libraryActions svg,
+.bankTools svg {
+  stroke-width: 2.05;
+  width: 21px;
+  height: 21px;
+}
+.libraryActions button + button {
+  color: var(--positive);
+}
+.libraryHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 18px 2px 10px;
+  min-height: 30px;
+}
+.libraryHeading h2 {
+  font-size: 20px;
+  font-weight: 700;
+}
+.libraryHeading small {
+  font-weight: 500;
+}
+.bankTiles {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.bankTiles .bankTile {
+  background: var(--paper);
+  color: var(--ink);
+  justify-content: start;
+  gap: 14px;
+  padding: 19px 16px;
+  text-align: left;
+}
+.bankTile > svg,
+.questionLink > svg {
+  color: var(--sub);
+  opacity: 0.65;
+}
+.bookIcon {
+  color: white;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 49px;
+  height: 55px;
+  border-radius: 10px 14px 14px 10px;
+  box-shadow:
+    inset 5px 0 #0000000f,
+    inset 6px 0 #ffffff22,
+    0 3px 5px #0000000c;
+}
+.bookIcon svg {
+  height: 26px;
+  width: 26px;
+  stroke-width: 2;
+}
+.tone0 {
+  background: linear-gradient(145deg, #599eff, #1d61e6);
+}
+.tone1 {
+  background: linear-gradient(145deg, #3dcab4, #079979);
+}
+.tone2 {
+  background: linear-gradient(145deg, #b493ff, #7352d8);
+}
+.tone3 {
+  background: linear-gradient(145deg, #ff9f52, #eb612c);
+}
+.tone4 {
+  background: linear-gradient(145deg, #ff95ad, #df407f);
+}
+.tileText {
+  flex: 1;
+  min-width: 0;
+}
+.tileTitle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.tileTitle b,
+.tileText small,
+.questionLink small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tileTitle b {
+  font-size: 17px;
+  font-weight: 650;
+}
+.currentPill {
+  color: var(--brand);
+  background: var(--accentSurface);
+  font-size: 11px;
+  flex-shrink: 0;
+  padding: 3px 7px;
+  border-radius: 8px;
+}
+.tileText small,
+.questionLink small {
+  display: block;
+  font-weight: 400;
+  margin-top: 6px;
+}
+.tileProgress {
+  margin-top: 10px;
+  background: var(--well);
+  display: block;
+  border-radius: 6px;
+  height: 5px;
+}
+.tileProgress span {
+  border-radius: inherit;
+  height: 100%;
+  display: block;
+  background: var(--brand);
+}
+.noBanks:not(:only-child) {
+  display: none;
+}
+.bankDetail {
+  width: min(830px, 100%);
+  padding: 18px 16px calc(40px + env(safe-area-inset-bottom));
+  margin: auto;
+}
+.bankBar button:last-child {
+  visibility: visible;
+}
+.bankCaption .position {
+  display: inline-block;
+}
+@media (max-width: 365px) {
+  .bankCaption .position {
+    display: block;
+  }
+  .bankCaption .position::before {
+    display: none;
+  }
+}
+.bankCaption .position::before {
+  content: ' · ';
+}
+@media (max-width: 850px) {
+  dialog#dialog {
+    max-width: 100vw;
+  }
+}
+.dark .questionRow .questionLink,
+.dark .questionRow .editQuestion {
+  background: transparent;
+}
+.dark :is(.libraryHeading, .statsTitle, .bankBar, .mast) .text,
+.dark .mast .flat {
+  background: transparent;
+  color: var(--brand);
+}
+.dark button.danger {
+  color: var(--destructive);
+  background: var(--rose);
+}
+
+.bankBar > span {
+  width: 44px;
+}
+.bankSummary {
+  padding: 19px;
+}
+.bankCaption,
+.bankLabel {
+  display: flex;
+  align-items: center;
+}
+.bankCaption {
+  gap: 12px;
+  justify-content: space-between;
+}
+.bankCaption h1 {
+  overflow-wrap: anywhere;
+  line-height: 1.32;
+  font-size: 22px;
+  margin: 5px 0;
+}
+.bankCaption button {
+  border-radius: 24px;
+  flex: none;
+  min-height: 44px;
+}
+.bankLabel {
+  font-size: 13px;
+  color: var(--brand);
+  gap: 6px;
+}
+.bankTools {
+  padding-top: 15px;
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.bankTools button {
+  font-size: 15px;
+  line-height: 1.2;
+  background: var(--accentSurface);
+  color: var(--brand);
+  border: 0;
+  border-radius: 13px;
+  min-height: 44px;
+  padding: 7px 4px;
+}
+.questionRows {
+  margin-top: 14px;
+}
+.questionRow {
+  display: flex;
+  align-items: center;
+  padding: 4px 12px;
+  gap: 6px;
+}
+.questionRow + .questionRow,
+.attempt + .attempt,
+.sample + .sample,
+.restoreBanks div + div {
+  border-top: 1px solid var(--line);
+}
+.questionRow .questionLink {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 12px 3px;
+  color: var(--ink);
+}
+.questionNumber {
+  align-self: flex-start;
+  min-width: 30px;
+  padding: 0 4px;
+  line-height: 30px;
+  font-size: 13px;
+  text-align: center;
+  border-radius: 10px;
+  background: var(--well);
+  color: var(--sub);
+}
+.questionLink > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.questionLink b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 550;
+  line-height: 1.58;
+  overflow-wrap: anywhere;
+}
+.correct {
+  color: var(--positive);
+}
+.incorrect {
+  color: var(--destructive);
+}
+.questionNumber.incorrect {
+  background: var(--rose);
+}
+.questionNumber.correct {
+  background: var(--mint);
+}
+.questionLink small svg {
+  color: #ffa313;
+  fill: currentColor;
+  width: 15px;
+  height: 15px;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+.questionRow .editQuestion {
+  padding: 0;
+  min-height: 44px;
+  width: 44px;
+  background: transparent;
+  color: var(--brand);
+}
+.questionRows .showMore {
+  width: 100%;
+  min-height: 50px;
+}
+@media (min-width: 950px) {
+  .bankTiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .noBanks:only-child {
+    grid-column: span 2;
+  }
+  .bankDetail {
+    padding-top: 32px;
+  }
+  .bankSummary {
+    padding: 24px 28px;
+  }
+}
+@media (max-width: 365px) {
+  .bankTiles .bankTile {
+    padding: 16px 12px;
+    gap: 9px;
+  }
+  .bookIcon {
+    width: 43px;
+    height: 50px;
+  }
+  .tileTitle b {
+    font-size: 16px;
+  }
+  .bankDetail {
+    padding-inline: 10px;
+  }
+  .bankSummary {
+    padding: 15px;
+  }
+  .bankCaption h1 {
+    font-size: 19px;
+  }
+  .bankCaption button {
+    padding-inline: 11px;
+  }
+  .bankTools button,
+  .libraryActions .card {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .questionRow {
+    padding: 2px 8px;
+  }
+}
+
+/* Reuse the same native bottom sheet for typing, importing and reviewing. */
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+#dialogBody .editor p {
+  margin: 0;
+}
+.editor label,
+.editor fieldset {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.editor fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.editor legend {
+  padding: 0;
+}
+.editor small {
+  font-weight: 400;
+}
+.editor button,
+.templateLink {
+  min-height: 45px;
+  border-radius: 13px;
+}
+#dialogBody .editor :is(input, textarea, select) {
+  max-width: none;
+  min-height: 45px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  line-height: 1.5;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  padding: 9px 11px;
+  color: var(--ink);
+  background: var(--bg);
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+}
+#dialogBody .editor textarea {
+  resize: vertical;
+  line-height: 1.55;
+}
+.editor textarea:focus-visible,
+.dropArea:focus-visible,
+.templateLink:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+}
+.editor .optionInput {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.editor .optionInput label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  cursor: pointer;
+  min-width: 45px;
+}
+#dialogBody .optionInput input:is([type='radio'], [type='checkbox']) {
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  accent-color: var(--brand);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.editor .rule {
+  margin: 0;
+}
+.editor [role='alert'],
+.importErrors,
+.editor button.danger {
+  color: var(--destructive);
+  background: var(--rose);
+  padding: 11px 12px;
+  font-size: 14px;
+  border: 0;
+  border-radius: 12px;
+}
+.buttonPair button {
+  padding-inline: 6px;
+}
+.editor .sourceToggle {
+  gap: 2px;
+  background: var(--well);
+  border-radius: 13px;
+  padding: 4px;
+}
+.sourceToggle button {
+  min-height: 38px;
+  background: transparent;
+  color: var(--sub);
+  border: 0;
+  border-radius: 10px;
+}
+.sourceToggle button[aria-pressed='true'] {
+  background: var(--paper);
+  box-shadow: 0 1px 5px #0002;
+  color: var(--ink);
+}
+.dropArea {
+  border-radius: 17px;
+  border: 1.5px dashed var(--brand);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 28px 9px;
+  gap: 7px;
+  cursor: pointer;
+  background: var(--accentSurface);
+}
+.dropArea svg {
+  width: 32px;
+  height: 32px;
+  color: var(--brand);
+}
+.dropArea.dragging {
+  box-shadow: inset 0 0 0 2px var(--brand);
+}
+.templateLink {
+  color: var(--positive);
+  text-decoration: none;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  align-items: center;
+  font-weight: 600;
+  background: var(--mint);
+}
+.preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.preview > div > b,
+.sample b {
+  color: var(--positive);
+}
+.preview .sample {
+  padding-top: 6px;
+}
+.preview .sample > summary {
+  padding: 3px 0;
+  line-height: 1.6;
+}
+.preview .sample > summary span {
+  display: block;
+  font-weight: 550;
+}
+.sample > div,
+.restoreBanks div {
+  padding: 10px 12px;
+  background: var(--bg);
+  border-radius: 12px;
+  font-size: 14px;
+}
+.restoreBanks small {
+  display: block;
+}
+.restoreBanks {
+  max-height: 40dvh;
+  overflow: auto;
+}
+.importErrors ul {
+  max-height: 170px;
+  overflow-y: auto;
+  padding-left: 20px;
+  margin: 4px 0 0;
+}
+.editor summary {
+  cursor: pointer;
+}
+.recent,
+.preview,
+.statsTitle,
+.summaryline,
+.topic,
+.stem,
+.choice .content,
+#feedback p {
+  overflow-wrap: anywhere;
+}
+.stem,
+.choice .content,
+#feedback p,
+.sample > div {
+  white-space: pre-wrap;
+}
+.statsTitle {
+  margin-bottom: 6px;
+}
+.recent .hint {
+  margin: 6px 0 9px;
+}
+.attempt {
+  font-size: 14px;
+}
+.attempt summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 46px;
+  cursor: pointer;
+}
+.attempt summary::before {
+  content: '›';
+  color: var(--sub);
+  font-size: 20px;
+}
+.attempt[open] summary::before {
+  transform: rotate(90deg);
+}
+.attempt summary small {
+  margin-left: auto;
+}
+.attempt summary b {
+  white-space: nowrap;
+  font-size: 13px;
+}
+.simpleBlanks {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0;
+}
+.simpleBlanks .blk {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 8px;
+}
+.simpleBlanks .blk small {
+  grid-column: 2;
+}
+.simpleBlanks .blk input {
+  width: 100%;
+  min-height: 44px;
+  font: inherit;
+  font-size: 16px;
+}
+.simpleBlanks .blk.yes small {
+  color: var(--positive);
+}
+.dark .simpleBlanks .blk.no input {
+  background: var(--rose);
+  color: var(--red);
+}
+.dark .simpleBlanks .blk.yes input {
+  background: var(--mint);
+  color: var(--ink);
+}
+@media (max-width: 365px) {
+  .attempt summary {
+    gap: 5px;
+    font-size: 13px;
+  }
+  .attempt summary small {
+    font-size: 11px;
+  }
+  .editor .buttonPair {
+    gap: 8px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .bankTiles button.bankTile:hover,
+  .libraryActions .card:hover,
+  .questionRow button:hover,
+  .bankTools button:hover {
+    background: var(--accentSurface);
+    color: var(--brand);
+  }
+}
+
+/* Short confirmations contain no actions. They should never intercept a tap. */
+[data-sonner-toaster],
+[data-sonner-toaster] [data-sonner-toast] {
+  pointer-events: none;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
+  inset-inline: 0;
+  width: fit-content;
+  max-width: calc(100vw - 40px);
+  margin-inline: auto;
+  border-radius: 20px;
+  padding: 10px 17px;
+  font-size: 14px;
+}
+
+/* Keep the bank and the scope of accuracy visible while comparing subjects. */
+.statsPicker,
+.statsPicker span,
+.scoreCaption,
+.topicRow,
+.topicHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.statsPicker,
+.scoreCaption {
+  justify-content: space-between;
+}
+.statsPicker span {
+  flex: none;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--sub);
+}
+.statsPicker select {
+  width: auto;
+  max-width: 64%;
+  font-weight: 600;
+  font-size: 16px;
+  border: 0;
+}
+.scoreboard {
+  background: var(--accentSurface);
+  padding: 6px 16px 18px;
+  border-radius: 17px;
+  margin: 12px 0 18px;
+}
+.scoreboard .metrics {
+  margin-inline: -10px;
+}
+.scoreboard .metrics b {
+  color: var(--brand);
+}
+.scoreboard .metrics div + div:before {
+  background: var(--brand);
+  opacity: 0.16;
+}
+.scoreCaption {
+  font-size: 13px;
+  color: var(--sub);
+}
+.scoreboard .track,
+.topicLink .track {
+  display: block;
+  background: var(--well);
+}
+.scoreboard .track {
+  background: #8fb0df47;
+  margin-top: 5px;
+}
+.scoreboard .track i,
+.topicLink .track i {
+  background: var(--brand);
+}
+.topicHead small:first-of-type {
+  margin-left: auto;
+}
+.topicHead small:last-of-type,
+.topicRow .text {
+  width: 52px;
+  text-align: center;
+}
+.topicRow button.topicLink {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 10px 0;
+  gap: 6px;
+  text-align: left;
+  font-size: 14px;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+}
+.topicRow .topicLink > span:first-child {
+  overflow-wrap: anywhere;
+}
+.topicLink .track {
+  grid-column: 1/-1;
+  height: 4px;
+  margin: 0;
+}
+.topicLink small {
+  white-space: nowrap;
+  font-weight: 400;
+}
+.topicRow .text {
+  color: var(--destructive);
+  background: var(--rose);
+  border-radius: 12px;
+  min-height: 42px;
+}
+.topicRow .text:disabled {
+  background: transparent;
+  opacity: 1;
+  color: var(--sub);
+}
+.examControls {
+  margin-top: 12px;
+}
+.examControls button {
+  min-height: 44px;
+}
+.examControls #exam {
+  max-width: none;
+  width: auto;
+  flex: 1 1 140px;
+}
+@media (max-width: 480px) {
+  .examControls.hasDate {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .examControls.hasDate #exam {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .topicRow button.topicLink:hover {
+    color: var(--brand);
+  }
+}

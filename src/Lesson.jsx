@@ -73,7 +73,7 @@ function Step({ practice, phase, record, save }) {
     if (checked) return
     const result = checkStep(practice, phase, record.draft)
     setFeedback(result)
-    save({ ...record, checked: result.type === 'correct' })
+    save({ ...record, checked: result.type === 'correct' }, undefined, true)
   }
   const props = {
     id: 'learnAnswer',
@@ -180,8 +180,18 @@ export default function Lesson() {
     if (!entries[active])
       setDb((prev) => ({ ...prev, lessons: { active, entries: { ...entries, [active]: initial } } }))
   }, [active, entries, initial, setDb])
-  function save(value, index = active) {
-    setDb({ ...db, lessons: { active: index, entries: { ...entries, [index]: value } } })
+  function save(value, index = active, submitted = false) {
+    setDb(
+      { ...db, lessons: { active: index, entries: { ...entries, [index]: value } } },
+      submitted
+        ? {
+            kind: 'lesson',
+            target: [index, value.seed, value.version, value.phase].join('-'),
+            answer: [value.draft],
+            correct: value.checked,
+          }
+        : null,
+    )
   }
   function open(i, replace = false) {
     save(!replace && entries[i] ? entries[i] : newRecord(entries[i]), i)

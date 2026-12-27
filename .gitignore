@@ -1,3 +1,14 @@
 node_modules/
 dist/
+release/
 *.log
+.final-review-site/
+review-sync.json
+review-sync.json.*.tmp
+.env
+.env.local
+.dev.vars*
+.wrangler/
+cloud/public/
+cloud/.invite-*
+platform-tools/

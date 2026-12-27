@@ -2,23 +2,34 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { useReview } from './useReview.js'
 import { counted, judge, grade, dueAt, whenStr } from './review.js'
-import { difficulty, drills, drillPassed } from './drills.js'
+import { drills, drillPassed } from './drills.js'
 import { Icon } from './Icon.jsx'
 import Blanks from './Blanks.jsx'
 
+function rowSelection(row, option) {
+  const values = new Set(row.a[0] || '')
+  if (values.has(option)) values.delete(option)
+  else values.add(option)
+  return [...values].sort().join('')
+}
+
 function Choices({ choose }) {
-  const { q, row } = useReview()
+  const { q, row, catalog } = useReview()
   const shown = row.mode !== 'input'
   return (
     <div className="choices">
       {Object.entries(q.options).map(([opt, txt]) => {
-        const pick = opt === row.a[0],
-          right = opt === q.answer,
+        const pick = row.a[0]?.includes(opt) ?? false,
+          right = q.answer.includes(opt),
           alt = q.also?.includes(opt)
         const cls = shown ? (right || alt ? 'right' : pick ? 'wrong' : '') : pick ? 'selected' : ''
         const note = shown
           ? right
-            ? '官方答案'
+            ? catalog.builtIn
+              ? '官方答案'
+              : pick
+                ? '选对'
+                : '正确选项'
             : alt
               ? '有条件成立'
               : pick
@@ -47,11 +58,14 @@ function Choices({ choose }) {
   )
 }
 
-function Feedback({ result }) {
-  const { q, row: r, db } = useReview()
+export function Feedback() {
+  const { q, row: r, db, catalog } = useReview()
+  const result = judge(q, r)
   const graded = r.mode === 'graded'
   const title = !graded
-    ? '查看官方答案 · 未记成绩'
+    ? catalog.builtIn
+      ? '查看官方答案 · 未记成绩'
+      : '查看答案 · 未记成绩'
     : r.self
       ? '已按自评记对'
       : r.last
@@ -59,16 +73,17 @@ function Feedback({ result }) {
         : '再想一想'
   const solution = q.blanks
     ? '匹配 ' + result.count + ' / ' + q.blanks + ' 空'
-    : '官方 ' +
+    : (catalog.builtIn ? '官方 ' : '答案 ') +
       q.answer +
-      (q.id <= 105 ? '（' + q.options[q.answer] + '）' : '') +
+      (q.type === '判断题' ? '（' + q.options[q.answer] + '）' : '') +
       (q.also ? '，也接受 ' + q.also.join('、') : '')
   return (
     <section id="feedback" role="status" className={graded ? (r.last ? 'good' : 'bad') : ''}>
       <h3>
         {title} · {solution}
       </h3>
-      <p>{q.why}</p>
+      {!catalog.builtIn && !q.blanks && r.a[0] && <p>你的选择 {r.a[0]}</p>}
+      {q.why && <p>{q.why}</p>}
       <div className="hint">
         {q.flag ? '请以本卷答案为准。' : ''}
         {graded
@@ -101,17 +116,17 @@ function StudyLine() {
 }
 
 export default function Question() {
-  const { q, row: r, session: s, changeRow, dialog, setDialog, jump } = useReview()
+  const { q, row: r, session: s, changeRow, dialog, setDialog, jump, catalog } = useReview()
   const shown = r.mode !== 'input',
     end = s.at === s.ids.length - 1
   const result = judge(q, r)
-  const level = difficulty(q.id)
+  const level = catalog.level(q.id)
   const focus = useRef(null)
   const check = useRef(null)
   const actions = useRef(null)
   useLayoutEffect(() => {
     if (focus.current === 'check') check.current?.focus({ preventScroll: true })
-    if (focus.current === 'result') {
+    if (focus.current === 'result' && !dialog) {
       if (q.blanks) document.getElementById('feedback')?.scrollIntoView({ block: 'center' })
       else if (actions.current.getBoundingClientRect().bottom > innerHeight - 12)
         actions.current.scrollIntoView({ block: 'end' })
@@ -121,13 +136,21 @@ export default function Question() {
   function choose(opt) {
     if (shown || q.blanks || !Object.hasOwn(q.options, opt)) return
     focus.current = 'check'
-    changeRow({ a: [opt] })
+    if (q.type === '多选题') {
+      const selected = rowSelection(r, opt)
+      changeRow({ a: [selected] })
+    } else changeRow({ a: [opt] })
   }
   function submit(reveal = false) {
     if (shown) return
     if (!reveal && !counted(r)) return toast('请先作答，或选择「看解析」')
     focus.current = 'result'
-    changeRow(reveal ? { mode: 'seen' } : grade(q, r))
+    if (!q.blanks && matchMedia('(max-width:850px)').matches) setDialog('feedback')
+    if (reveal) changeRow({ mode: 'seen' })
+    else {
+      const graded = grade(q, r)
+      changeRow(graded, { target: q.id, answer: r.a, correct: graded.last, at: graded.when })
+    }
   }
   function retry(keep) {
     changeRow({ mode: 'input', a: keep ? r.a : [], self: false })
@@ -153,7 +176,7 @@ export default function Question() {
         /^(INPUT|TEXTAREA|SELECT|SUMMARY)$/.test(e.target.nodeName)
       )
         return
-      if (/^[a-d]$/i.test(e.key)) {
+      if (/^[a-h]$/i.test(e.key)) {
         e.preventDefault()
         choose(e.key.toUpperCase())
       }
@@ -175,7 +198,7 @@ export default function Question() {
       <div className="split">
         <div className="crumb row flow">
           <strong>第 {q.id} 题</strong>
-          <span className="tag blue">{q.blanks ? '综合填空' : q.type}</span>
+          <span className="tag blue">{q.blanks && catalog.builtIn ? '综合填空' : q.type}</span>
           <span className={'tag ' + (level === '较难' ? 'hard' : level === '进阶' ? 'yellow' : 'green')}>
             {level}
           </span>
@@ -195,16 +218,24 @@ export default function Question() {
       </div>
       <div className="split mini" style={{ marginTop: 6 }}>
         <span>
-          答案第 {q.officialPage} 页{q.title ? ' · ' + q.title : ''}
+          {catalog.builtIn ? (
+            <>
+              答案第 {q.officialPage} 页{q.title ? ' · ' + q.title : ''}
+            </>
+          ) : q.type === '多选题' ? (
+            '可选择多项，再点取消'
+          ) : (
+            '自建题库'
+          )}
         </span>
         <span>
           本轮 {s.at + 1} / {s.ids.length}
         </span>
       </div>
-      <StudyLine />
+      {catalog.builtIn && <StudyLine />}
       <h2 className={'stem ' + (q.blanks || q.stem.length > 94 ? 'long' : '')}>{q.stem}</h2>
       {q.blanks ? <Blanks result={result} /> : <Choices choose={choose} />}
-      {shown && <Feedback result={result} />}
+      {shown && dialog !== 'feedback' && <Feedback />}
       <div className="actionbar" id="actions" ref={actions}>
         <div className="row">
           <button data-act="prev" className="flat" disabled={!s.at} onClick={() => jump(s.at - 1)}>

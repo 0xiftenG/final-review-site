@@ -15,9 +15,14 @@ export default function Drill() {
   const { a, checked } = db.drills?.[key] || { a: fields.map(() => ''), checked: false }
   const match = (value, i) => drillMatch(value, fields[i][1])
   const count = a.filter(match).length
-  function save(values, check = false) {
+  function save(values, check = false, submitted = false) {
     setError(false)
-    setDb({ ...db, drills: { ...db.drills, [key]: { a: values, checked: check } } })
+    setDb(
+      { ...db, drills: { ...db.drills, [key]: { a: values, checked: check } } },
+      submitted
+        ? { kind: 'drill', target: key, answer: values, correct: count === fields.length }
+        : null,
+    )
   }
   useEffect(() => {
     if (checked) ref.current?.focus()
@@ -29,7 +34,7 @@ export default function Drill() {
       e.target.elements[0].focus()
       return
     }
-    save(a, true)
+    save(a, true, true)
   }
   return (
     <div className="drill">

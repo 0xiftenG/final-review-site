@@ -2,9 +2,34 @@ import { useReview } from './useReview.js'
 import { counted } from './review.js'
 
 export default function Blanks({ result }) {
-  const { q, row, setDialog, changeRow } = useReview()
+  const { q, row, setDialog, changeRow, catalog } = useReview()
   const shown = row.mode !== 'input'
   const zoom = () => setDialog('zoom')
+  function advance(e, i) {
+    // Android input methods also send Enter while committing Chinese text.
+    if (
+      shown ||
+      e.key !== 'Enter' ||
+      e.repeat ||
+      e.nativeEvent.isComposing ||
+      e.keyCode === 229 ||
+      e.ctrlKey ||
+      e.altKey ||
+      e.metaKey ||
+      e.shiftKey
+    )
+      return
+    e.preventDefault()
+    const next = document.querySelector('#paper input[data-slot="' + (i + 1) + '"]')
+    if (next) {
+      next.focus({ preventScroll: true })
+      next.scrollIntoView({ block: 'center' })
+    } else {
+      e.currentTarget.blur()
+      document.getElementById('check')?.focus({ preventScroll: true })
+      document.getElementById('actions')?.scrollIntoView({ block: 'center' })
+    }
+  }
   function field(i) {
     const label = '第 ' + (i + 1) + ' 空'
     return (
@@ -18,6 +43,9 @@ export default function Blanks({ result }) {
           autoCapitalize="off"
           spellCheck={false}
           autoComplete="off"
+          autoCorrect="off"
+          enterKeyHint={i + 1 === q.blanks ? 'done' : 'next'}
+          onKeyDown={(e) => advance(e, i)}
           maxLength={120}
           readOnly={shown}
           onChange={(e) => {
@@ -28,7 +56,7 @@ export default function Blanks({ result }) {
         />
         {shown && (
           <small>
-            {result.each[i] ? '✓ ' : '官方 '}
+            {result.each[i] ? '✓ ' : catalog.builtIn ? '官方 ' : '参考 '}
             {q.accepted[i].map((value, k) => (
               <span key={k}>
                 {k > 0 && (
@@ -47,7 +75,9 @@ export default function Blanks({ result }) {
   return (
     <>
       <p className="hint fillHelp">
-        按官方列出的写法核对，忽略首尾和重复空白。命令按原题使用小写。 核对时空白项按未匹配处理。
+        {catalog.builtIn
+          ? '按官方列出的写法核对，忽略首尾和重复空白。命令按原题使用小写。核对时空白项按未匹配处理。'
+          : '按顺序填写，区分大小写，忽略首尾和重复空白。'}
       </p>
       <div className="progressLine split">
         <span className="hint" id="fillCount">
@@ -87,7 +117,9 @@ export default function Blanks({ result }) {
           </figure>
         )}
         <div className="blanks">
-          {q.commands ? (
+          {!catalog.builtIn ? (
+            <div className="simpleBlanks">{Array.from({ length: q.blanks }, (_, i) => field(i))}</div>
+          ) : q.commands ? (
             <div className="cmd">
               {q.commands.map((line, i) => (
                 <div

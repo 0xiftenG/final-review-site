@@ -1,0 +1,17 @@
+{
+  "name": "review-personal-cloud",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "dev": "node manage.mjs dev",
+    "check": "node manage.mjs check",
+    "deploy": "node manage.mjs deploy",
+    "pair": "node manage.mjs pair"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}

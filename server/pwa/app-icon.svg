@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sky" x1="0.14" y1="1" x2=".87" y2=".02">
+      <stop stop-color="#1646cf"/>
+      <stop offset=".5" stop-color="#1879f4"/>
+      <stop offset="1" stop-color="#65c8ff"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="0" y1="1" x2=".62" y2=".04">
+      <stop stop-color="#c7e6ff"/>
+      <stop offset="1" stop-color="#f4faff"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H512V512H0Z"/>
+  <path fill="#b2e5ff" opacity=".22" d="M0 412Q98 343 216 376T512 275V512H0Z"/>
+  <path fill="#054cdb" opacity=".55" d="M0 430Q110 351 253 425T512 348V512H0Z"/>
+  <g id="plane">
+    <path d="M80 415C122 339 203 382 185 331S111 342 160 349Q199 354 227 304" fill="none" stroke="#fff" opacity=".87" stroke-linecap="round" stroke-dasharray="7 19" stroke-width="10"/>
+    <path d="M79 209L438 85 294 373 240 270 181 321 186 252Z" fill="#004899" opacity=".18"/>
+    <path d="M74 197L433 73 289 361 235 258 176 309 181 240Z" fill="#fff"/>
+    <path d="M181 240L433 73 235 258 176 309Z" fill="#91c3ff"/>
+    <path d="M235 258L289 361 433 73Z" fill="url(#fold)"/>
+    <path d="M176 309L251 288 235 258Z" fill="#427cd7"/>
+  </g>
+</svg>

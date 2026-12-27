@@ -1,0 +1,128 @@
+.installCard,
+.appTitle,
+.installStatus,
+.appOffline {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+button.installCard {
+  width: 100%;
+  padding: 16px;
+  text-align: left;
+  margin-bottom: 18px;
+  background-color: var(--paper);
+  color: var(--ink);
+}
+.installIcon {
+  border-radius: 23%;
+  box-shadow: 0 4px 10px #0760cf19;
+  flex-shrink: 0;
+}
+.installCard span {
+  flex: 1;
+  min-width: 0;
+}
+.installCard b {
+  font-size: 17px;
+}
+.installCard small,
+.appTitle small,
+.installStatus small {
+  display: block;
+  margin-top: 3px;
+  font-weight: 400;
+}
+.installCard em {
+  background: var(--accentSurface);
+  color: var(--brand);
+  border-radius: 24px;
+  padding: 6px 15px;
+  font-style: normal;
+  font-weight: 600;
+  font-size: 14px;
+}
+.installCard > svg {
+  color: var(--sub);
+  width: 17px;
+}
+.installSheet {
+  display: grid;
+  gap: 18px;
+  overflow-wrap: anywhere;
+}
+.appTitle h3 {
+  font-size: 21px;
+  line-height: 1.4;
+}
+.appTitle .installIcon {
+  height: 66px;
+  width: 66px;
+}
+.installStatus {
+  align-items: flex-start;
+  border-radius: 16px;
+  padding: 15px;
+  gap: 12px;
+  background: var(--sand);
+  color: var(--gold);
+}
+.installStatus.ready {
+  background: #00b67d14;
+  color: var(--positive);
+}
+.installStatus svg {
+  width: 24px;
+  height: 24px;
+}
+.installStatus small {
+  line-height: 1.65;
+  color: var(--text);
+}
+.installSheet button {
+  min-height: 45px;
+  border-radius: 13px;
+}
+#dialogBody .installSheet p {
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1.75;
+  margin: 0;
+}
+.installSheet p svg {
+  color: var(--brand);
+  display: inline;
+  vertical-align: middle;
+}
+.installNote {
+  padding: 14px 16px 5px;
+  background: var(--bg);
+  border-radius: 15px;
+}
+.installNote h3 {
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+.installNote .text {
+  background: none;
+  color: var(--brand);
+  padding: 0;
+}
+.appOffline {
+  gap: 7px;
+  color: var(--gold);
+}
+@media (max-width: 360px) {
+  button.installCard {
+    padding: 13px;
+    gap: 10px;
+  }
+  .installCard b {
+    font-size: 16px;
+  }
+}
+@media (display-mode: standalone) {
+  .dock {
+    user-select: none;
+  }
+}

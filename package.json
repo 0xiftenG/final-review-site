@@ -8,16 +8,34 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "package": "npm run build && node scripts/package.mjs",
     "preview": "vite preview",
-    "test": "node tests/review.test.js"
+    "test": "node --test tests/*.test.js",
+    "test:http": "node --test tests/http.integration.js",
+    "test:cloud": "node --test tests/worker/cloud.integration.js",
+    "build:cloud": "npm run build && node cloud/build.mjs",
+    "cloud:dev": "npm run build && npm --prefix cloud run dev",
+    "sync": "npm run build && node server/start.mjs --lan",
+    "android": "npm run build && node server/start.mjs --usb",
+    "start": "node server/start.mjs"
   },
   "dependencies": {
+    "dexie": "^4.4.7",
+    "fflate": "^0.8.4",
+    "input-otp": "^1.5.0",
+    "lucide-react": "^1.96.0",
+    "papaparse": "^5.7.2",
+    "qrcode.react": "^4.2.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "react-dropzone": "^20.2.3",
+    "react-swipeable": "^7.0.2",
+    "read-excel-file": "^9.3.32",
     "sonner": "^2.0.7"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.0.0",
+    "fake-indexeddb": "^6.2.9",
     "vite": "^8.0.0",
     "vite-plugin-singlefile": "^2.3.4"
   }

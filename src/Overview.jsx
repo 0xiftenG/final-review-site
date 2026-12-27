@@ -1,112 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Icon, Logo, Orbit } from './Icon.jsx'
-import { all, N, peek, qualifies, topics, scopes, customIds } from './review.js'
-import { levelLabels, difficulty } from './drills.js'
+import { Icon } from './Icon.jsx'
+import { peek, qualifies, scopes, customIds } from './review.js'
+import { levelLabels } from './drills.js'
 import { useReview } from './useReview.js'
-
-export function Header() {
-  const { setDialog } = useReview()
-  return (
-    <header>
-      <div className="wrap split">
-        <div className="row brand">
-          <Logo />
-          <h1>计算机网络基础</h1>
-          <span className="tag green">官方核对版</span>
-        </div>
-        <nav className="row headerNav">
-          <button id="learnEntry" onClick={() => setDialog('learn')}>
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" />
-            </svg>
-            零基础教学
-          </button>
-          <button className="flat" data-act="stats" id="analyse" onClick={() => setDialog('stats')}>
-            <Icon name="bars" />
-            复习分析
-          </button>
-          <button className="flat" data-act="backup" id="backup" onClick={() => setDialog('backup')}>
-            <Icon name="save" />
-            进度备份
-          </button>
-        </nav>
-      </div>
-    </header>
-  )
-}
-
-export function Progress() {
-  const { db, session: s, start, drawer, setDrawer } = useReview()
-  const [, tick] = useState(0)
-  useEffect(() => {
-    const refresh = () => {
-      if (!document.hidden) tick((t) => t + 1)
-    }
-    const timer = setInterval(refresh, 30000)
-    document.addEventListener('visibilitychange', refresh)
-    return () => {
-      clearInterval(timer)
-      document.removeEventListener('visibilitychange', refresh)
-    }
-  }, [])
-  const done = all.filter((n) => peek(db, n).runs)
-  const good = done.filter((n) => peek(db, n).last).length
-  const label = s.random
-    ? '随机练习'
-    : s.level || s.term || s.type || s.topic
-      ? '当前筛选'
-      : scopes[s.scope]
-  return (
-    <>
-      <section className="shelf" aria-label="全卷进度">
-        <Orbit />
-        <div className="meter">
-          <div className="split">
-            <span className="hint">已练 </span>
-            <span>
-              <b id="done">{done.length}</b> <span className="hint">/ {N}</span>
-            </span>
-          </div>
-          <div className="track">
-            <i id="bar" style={{ width: (100 * done.length) / N + '%' }} />
-          </div>
-        </div>
-        <div className="stat">
-          最近答对<b id="right">{good}</b>
-        </div>
-        <div className="stat">
-          待订正<b id="wrong">{done.length - good}</b>
-        </div>
-        <div className="stat">
-          到期复习<b id="due">{all.filter((n) => qualifies(db, n, 'due')).length}</b>
-        </div>
-        <button data-act="random" id="random" onClick={() => start(s, true)}>
-          <Icon name="mix" />
-          随机练 20 题
-        </button>
-      </section>
-      <div id="quick">
-        <button
-          id="drawerToggle"
-          data-act="drawer"
-          aria-controls="drawer"
-          aria-expanded={drawer}
-          onClick={() => setDrawer(!drawer)}
-        >
-          <Icon name="filter" />
-          题单与筛选
-        </button>
-        <span className="hint" id="quickNote">
-          {label} · {s.ids.length} 题
-        </span>
-      </div>
-    </>
-  )
-}
 
 const perPage = 30
 function Grid() {
-  const { db, session: s, jump, q } = useReview()
+  const { db, session: s, jump, q, catalog } = useReview()
   const [page, setPage] = useState(() => Math.floor(s.at / perPage))
   useEffect(() => setPage(Math.floor(s.at / perPage)), [s])
   const last = Math.max(1, Math.ceil(s.ids.length / perPage))
@@ -114,7 +14,7 @@ function Grid() {
     <>
       <div className="split">
         <span id="setLabel" className="hint">
-          {s.random ? '随机' : customIds(s.term) ? '自选' : '题单'} · {s.ids.length} 题
+          {s.random ? '随机' : customIds(s.term, catalog) ? '自选' : '题单'} · {s.ids.length} 题
         </span>
         <div id="paging" className="row">
           <button
@@ -148,7 +48,7 @@ function Grid() {
             '第 ' +
             n +
             ' 题 · ' +
-            difficulty(n) +
+            catalog.level(n) +
             ' · ' +
             (r.last === null ? '未练' : r.last ? '答对' : '待订正') +
             (r.star ? ' · 已收藏' : '')
@@ -195,7 +95,8 @@ function Grid() {
 }
 
 export function QuestionList() {
-  const { db, session: s, drawer, setDrawer, start } = useReview()
+  const { db, session: s, drawer, setDrawer, start, catalog } = useReview()
+  const { all, N, topics, builtIn } = catalog
   const [draft, setDraft] = useState(null)
   function select(id, label) {
     return {
@@ -207,7 +108,7 @@ export function QuestionList() {
   }
   function search(term) {
     setDraft(null)
-    start(customIds(term) ? { term } : { ...s, term }, false, false)
+    start(customIds(term, catalog) ? { term } : { ...s, term }, false, false)
   }
   return (
     <aside className={'panel' + (drawer ? ' open' : '')} id="drawer">
@@ -229,18 +130,20 @@ export function QuestionList() {
       </div>
       <div className="filters">
         <select {...select('scope', '练习范围')} className="full">
-          {Object.entries(scopes).map(([v, label]) => (
-            <option key={v} value={v}>
-              {label} · {all.filter((n) => qualifies(db, n, v)).length}
-            </option>
-          ))}
+          {Object.entries(scopes)
+            .filter(([v]) => builtIn || v !== 'flags')
+            .map(([v, label]) => (
+              <option key={v} value={v}>
+                {label} · {all.filter((n) => qualifies(db, n, v, catalog)).length}
+              </option>
+            ))}
         </select>
         <select {...select('level', '题目难度')} className="full">
           <option value="">全部难度</option>
           {levelLabels.map((level) => (
             <option key={level} value={level}>
-              {level} · {all.filter((n) => difficulty(n) === level).length} 题
-              {level === '较难' ? '（每题 2 道变式）' : ''}
+              {level} · {all.filter((n) => catalog.level(n) === level).length} 题
+              {builtIn && level === '较难' ? '（每题 2 道变式）' : ''}
             </option>
           ))}
         </select>
@@ -248,7 +151,8 @@ export function QuestionList() {
           <option value="">全部题型</option>
           <option>判断题</option>
           <option>单选题</option>
-          <option value="填空题">综合填空</option>
+          {!builtIn && <option>多选题</option>}
+          <option value="填空题">{builtIn ? '综合填空' : '填空题'}</option>
         </select>
         <select {...select('topic', '知识点')}>
           <option value="">全部考点</option>
@@ -289,13 +193,15 @@ export function QuestionList() {
           ),
         )}
       </div>
-      <button
-        className="text"
-        data-act="changes"
-        onClick={() => start({ term: '7,8,45,77,93,99,276,291,294' })}
-      >
-        重练旧版差异 · 9 题
-      </button>
+      {builtIn && (
+        <button
+          className="text"
+          data-act="changes"
+          onClick={() => start({ term: '7,8,45,77,93,99,276,291,294' })}
+        >
+          重练旧版差异 · 9 题
+        </button>
+      )}
       <hr className="rule" />
       <Grid />
       <hr className="rule" />

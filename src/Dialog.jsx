@@ -1,90 +1,19 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { toast } from 'sonner'
-import { all, peek, topics, take, unpack } from './review.js'
+import { peek } from './review.js'
+import { backupData, downloadJson, mergeBackup, readBackup } from './backup.js'
+import { BankEditor, QuestionEditor } from './Editors.jsx'
+import Import from './Import.jsx'
 import { useReview } from './useReview.js'
 import Drill from './Drill.jsx'
 import Lesson from './Lesson.jsx'
 
-function Stats() {
-  const { db, setDb, start, setDialog } = useReview()
-  const done = all.filter((n) => peek(db, n).runs)
-  const tries = done.reduce((sum, n) => sum + peek(db, n).runs, 0)
-  const hits = done.reduce((sum, n) => sum + peek(db, n).hits, 0)
-  const [exam, setExam] = useState(db.exam)
-  function save(date) {
-    setDb({ ...db, exam: date })
-    setDialog(null)
-    toast(date ? '已设置考试日期 ' + date : '已取消考试日期')
-  }
-  return (
-    <>
-      <p>
-        已练 <b>{done.length}</b> 题，最近答对 <b>{done.filter((n) => peek(db, n).last).length}</b>{' '}
-        题。累计提交 {tries} 次，
-        {tries
-          ? '按练习记录计算，正确率 ' + Math.round((hits * 100) / tries) + '%。'
-          : '开始作答后可查看正确率。'}
-      </p>
-      <div className="summaryline mini">
-        <span>考点 · 点名称练习</span>
-        <span className="track" style={{ background: 'none' }} />
-        <span>已练 / 共</span>
-        <span>待订正</span>
-      </div>
-      {topics.map((topic) => {
-        const ids = all.filter((n) => take(n).topic === topic),
-          tried = ids.filter((n) => peek(db, n).runs),
-          wrong = tried.filter((n) => !peek(db, n).last)
-        return (
-          <div className="summaryline" key={topic}>
-            <button className="flat" data-act="topic" onClick={() => start({ topic })}>
-              {topic}
-            </button>
-            <div className="track">
-              <i style={{ width: (100 * tried.length) / ids.length + '%' }} />
-            </div>
-            <span style={{ textAlign: 'center' }}>
-              {tried.length} / {ids.length}
-            </span>
-            <button
-              className="text"
-              data-act="topicwrong"
-              disabled={!wrong.length}
-              onClick={() => start({ topic, scope: 'wrong' })}
-            >
-              {wrong.length}
-            </button>
-          </div>
-        )
-      })}
-      <hr className="rule" />
-      <h3>考前复习</h3>
-      <p className="hint">
-        答错后 10 分钟再练，连续答对后按 1、3、7、14、30
-        天复习。选填考试日期后，较晚的复习会提前到考前一天上午 9 点。这里仅生成本地题单，不发送通知。
-      </p>
-      <div className="row flow">
-        <input
-          type="date"
-          id="exam"
-          aria-label="考试日期"
-          value={exam}
-          onChange={(e) => setExam(e.target.value)}
-        />
-        <button data-act="setdate" className="primary" onClick={() => save(exam)}>
-          保存日期
-        </button>
-        <button className="flat" data-act="nodate" onClick={() => save('')}>
-          取消日期
-        </button>
-      </div>
-      <p className="mini" style={{ marginTop: 12 }}>
-        标为「核对重点」的题目可能受教材、题干或设备版本影响。复习统计仅供练习参考。
-      </p>
-    </>
-  )
-}
-
+import { QuestionList } from './Overview.jsx'
+import { Feedback } from './Question.jsx'
+import { useSheetDrag } from './app/gestures.js'
+import Stats from './Stats.jsx'
+import { SyncPanel } from './SyncPanel.jsx'
+import { AppPanel } from './app/AppPanel.jsx'
+import DeviceCheck from './app/DeviceCheck.jsx'
 function Finish() {
   const { session, db, navigate, setDialog } = useReview()
   const { ids, renew } = session
@@ -120,61 +49,71 @@ function Finish() {
 }
 
 function Backup() {
-  const { db, restore } = useReview()
+  const { library, restore, sync } = useReview()
   const [loaded, setLoaded] = useState(null)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState('')
   const file = useRef(null)
   function download() {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(db)], { type: 'application/json' }))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = '计算机网络基础-官方核对版进度-' + new Date().toISOString().slice(0, 10) + '.json'
-    document.body.append(link)
-    link.click()
-    link.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 1200)
+    downloadJson(backupData(library), '期末复习-全部题库与进度-' + new Date().toISOString().slice(0, 10))
   }
   async function load(event) {
     const f = event.target.files[0]
     if (!f) return
     event.target.value = ''
     try {
-      if (f.size > 2500000) throw Error('备份文件过大')
-      setLoaded(unpack(JSON.parse(await f.text())))
-    } catch {
-      setError(true)
+      if (f.size > 64 * 1024 * 1024) throw Error('备份文件超过 64 MB')
+      const data = readBackup(JSON.parse((await f.text()).replace(/^\uFEFF/, '')))
+      mergeBackup(library, data)
+      setLoaded(data)
+    } catch (e) {
+      setError(e instanceof SyntaxError ? 'JSON 格式有误' : e.message)
     }
   }
   if (error)
     return (
       <>
-        <p role="alert">无法导入。请选择本练习页导出的进度 JSON。当前进度已保留。</p>
-        <button onClick={() => setError(false)}>返回</button>
+        <p role="alert">无法导入。{error}。当前进度已保留。</p>
+        <button onClick={() => setError('')}>返回</button>
       </>
     )
   if (loaded)
     return (
-      <>
+      <div className="editor">
         <h3>确认导入进度</h3>
-        <p>
-          备份含 {Object.values(loaded.rows).filter((r) => r.runs).length} 道已练原题，另有{' '}
-          {Object.keys(loaded.lessons?.entries || {}).length} 节教学记录、
-          {Object.keys(loaded.drills).length}{' '}
-          道变式记录。继续将替换本机的刷题和教学进度，建议先导出原进度。
-        </p>
-        <div className="row">
+        {sync.connected && (
+          <p className="syncWarning">本机已配对，恢复结果也会同步到其他设备。请先核对备份内容。</p>
+        )}
+        <div className="restoreBanks">
+          {loaded.banks.map((b) => {
+            const done = Object.values(b.progress.rows).filter((row) => row.runs).length
+            const existing = library.banks.find((item) => item.id === b.id)
+            return (
+              <div key={b.id}>
+                <b>{b.name}</b>
+                <small>
+                  {existing ? '替换本机的「' + existing.name + '」' : '新增题库'} · 已练 {done} 题 · 明细{' '}
+                  {b.attempts.length} 条
+                </small>
+              </div>
+            )
+          })}
+        </div>
+        <p>将替换以上已有题库的题目、进度和答题明细。本机其他题库保持不变。建议先导出备份。</p>
+        <button onClick={download}>先备份本机数据</button>
+        <div className="buttonPair">
+          <button onClick={() => setLoaded(null)}>取消</button>
           <button data-act="applyimport" className="primary" onClick={() => restore(loaded)}>
             确认替换进度
           </button>
-          <button onClick={() => setLoaded(null)}>取消</button>
         </div>
-      </>
+      </div>
     )
   return (
     <>
-      <p>同一浏览器、同一网址通常可以自动续练。更换浏览器、移动文件或清理数据前，建议先导出备份。</p>
+      <p>本机共 {library.banks.length} 个题库。换设备、移动文件或清理浏览器前，请先导出进度。</p>
       <p className="hint">
-        备份仅含本题库的答题记录、未完成的填写、收藏、题单、考试日期、变式练习和零基础教学进度。导入旧版备份时，按官方答案重新核对仍保留的已提交作答，更早历史无法重算。导入前会提示确认。
+        完整备份包括自建题目、作答明细、草稿、错题、收藏、题单、考试日期、变式和教学进度。旧版 JSON
+        仅恢复计算机网络基础，仍保留的作答会按官方答案重新核对。
       </p>
       <div className="row flow">
         <button className="primary" data-act="export" onClick={download}>
@@ -194,7 +133,10 @@ function Backup() {
       </div>
       <hr className="rule" />
       <p className="hint">
-        离线版可断网使用。没有后台服务、模型请求、课程账号或成绩提交功能。导出的文件请自行保管。
+        {sync.connected
+          ? '已开启设备同步。导入后的更改也会同步，备份文件不含设备配对凭证。'
+          : '当前未开启同步。跨设备时可手动导入进度，导入前会列出将替换的题库。'}
+        备份包含你的答案，请妥善保管。
       </p>
     </>
   )
@@ -213,6 +155,15 @@ function Zoom() {
 }
 
 const contents = {
+  app: AppPanel,
+  check: DeviceCheck,
+  sync: SyncPanel,
+  create: BankEditor,
+  manage: BankEditor,
+  question: QuestionEditor,
+  import: Import,
+  list: QuestionList,
+  feedback: Feedback,
   stats: Stats,
   finish: Finish,
   backup: Backup,
@@ -221,10 +172,20 @@ const contents = {
   zoom: Zoom,
 }
 export default function Dialog() {
-  const { dialog, setDialog, q } = useReview()
+  const { dialog, setDialog, q, session, jump, editingId } = useReview()
   const ref = useRef(null)
   const Content = contents[dialog]
+  const drag = useSheetDrag(dialog, () => setDialog(null))
   const titles = {
+    app: '安装与离线',
+    check: '设备自检',
+    sync: '设备同步',
+    create: '新建题库',
+    manage: '管理题库',
+    question: editingId ? '编辑第 ' + editingId + ' 题' : '手动录题',
+    import: '导入题目',
+    list: '题单与筛选',
+    feedback: '答案解析',
     stats: '复习分析',
     backup: '进度备份',
     finish: '本轮题单概览',
@@ -246,9 +207,12 @@ export default function Dialog() {
       id="dialog"
       aria-labelledby="dtitle"
       className={['drill', 'zoom', 'learn'].includes(dialog) ? 'big' : ''}
-      onCancel={() => setDialog(null)}
+      onCancel={(e) => {
+        e.preventDefault()
+        setDialog(null)
+      }}
     >
-      <div className="split cap">
+      <div className="split cap" {...drag}>
         <h2 id="dtitle">{titles[dialog]}</h2>
         <button
           className="flat square"
@@ -260,7 +224,17 @@ export default function Dialog() {
         </button>
       </div>
       <div id="dialogBody">
-        <Content />
+        <Content key={dialog} />
+        {dialog === 'feedback' &&
+          (session.at + 1 < session.ids.length ? (
+            <button className="primary advance" onClick={() => jump(session.at + 1)}>
+              下一题
+            </button>
+          ) : (
+            <button className="primary advance" onClick={() => setDialog('finish')}>
+              本轮小结
+            </button>
+          ))}
       </div>
     </dialog>
   )
